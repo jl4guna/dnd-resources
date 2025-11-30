@@ -1,0 +1,148 @@
+---
+import BookCard from './BookCard.astro';
+
+interface Props {
+  books: {
+    title: string;
+    href: string;
+  }[];
+}
+
+const { books } = Astro.props;
+---
+
+<div class='search-container'>
+  <div class='search-bar-wrapper glass-panel'>
+    <svg
+      xmlns='http://www.w3.org/2000/svg'
+      width='20'
+      height='20'
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      stroke-width='2'
+      stroke-linecap='round'
+      stroke-linejoin='round'
+      class='search-icon'
+    >
+      <circle cx='11' cy='11' r='8'></circle>
+      <line x1='21' y1='21' x2='16.65' y2='16.65'></line>
+    </svg>
+    <input
+      type='text'
+      id='book-search'
+      placeholder='Search for tomes, manuals, and adventures...'
+      class='search-input'
+    />
+  </div>
+</div>
+
+<div class='books-grid' id='books-grid'>
+  {
+    books.map((book) => (
+      <div class='book-item' data-title={book.title.toLowerCase()}>
+        <BookCard title={book.title} href={book.href} />
+      </div>
+    ))
+  }
+  <div id='no-results' class='no-results hidden'>
+    <p>No tomes found matching your query.</p>
+  </div>
+</div>
+
+<script>
+  const searchInput = document.getElementById(
+    'book-search'
+  ) as HTMLInputElement;
+  const bookItems = document.querySelectorAll('.book-item');
+  const noResults = document.getElementById('no-results');
+
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const searchTerm = (e.target as HTMLInputElement).value.toLowerCase();
+      let hasVisibleItems = false;
+
+      bookItems.forEach((item) => {
+        const title = item.getAttribute('data-title') || '';
+        if (title.includes(searchTerm)) {
+          (item as HTMLElement).style.display = 'block';
+          item.classList.add('fade-in');
+          hasVisibleItems = true;
+        } else {
+          (item as HTMLElement).style.display = 'none';
+          item.classList.remove('fade-in');
+        }
+      });
+
+      if (noResults) {
+        if (!hasVisibleItems) {
+          noResults.classList.remove('hidden');
+        } else {
+          noResults.classList.add('hidden');
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .search-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: var(--spacing-xl);
+  }
+
+  .search-bar-wrapper {
+    display: flex;
+    align-items: center;
+    padding: var(--spacing-md) var(--spacing-lg);
+    width: 100%;
+    max-width: 600px;
+    border-radius: 100px;
+    transition:
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  .search-bar-wrapper:focus-within {
+    box-shadow: 0 0 20px rgba(255, 137, 6, 0.15);
+    border-color: rgba(255, 137, 6, 0.3);
+  }
+
+  .search-icon {
+    color: var(--color-text-secondary);
+    margin-right: var(--spacing-md);
+  }
+
+  .search-input {
+    background: transparent;
+    border: none;
+    color: var(--color-text-primary);
+    font-size: 1.1rem;
+    width: 100%;
+    outline: none;
+    font-family: var(--font-body);
+  }
+
+  .search-input::placeholder {
+    color: rgba(255, 255, 255, 0.3);
+  }
+
+  .books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--spacing-lg);
+  }
+
+  .no-results {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: var(--spacing-xl);
+    color: var(--color-text-secondary);
+    font-size: 1.2rem;
+  }
+
+  .hidden {
+    display: none;
+  }
+</style>
