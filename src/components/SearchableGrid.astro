@@ -5,6 +5,7 @@ interface Props {
   books: {
     title: string;
     href: string;
+    coverUrl?: string;
   }[];
 }
 
@@ -31,7 +32,7 @@ const { books } = Astro.props;
     <input
       type='text'
       id='book-search'
-      placeholder='Search for tomes, manuals, and adventures...'
+      placeholder='Buscar libros, manuales y aventuras...'
       class='search-input'
     />
   </div>
@@ -41,12 +42,16 @@ const { books } = Astro.props;
   {
     books.map((book) => (
       <div class='book-item' data-title={book.title.toLowerCase()}>
-        <BookCard title={book.title} href={book.href} />
+        <BookCard
+          title={book.title}
+          href={book.href}
+          coverUrl={book.coverUrl}
+        />
       </div>
     ))
   }
   <div id='no-results' class='no-results hidden'>
-    <p>No tomes found matching your query.</p>
+    <p>No se encontraron libros, manuales o aventuras.</p>
   </div>
 </div>
 
@@ -130,8 +135,20 @@ const { books } = Astro.props;
 
   .books-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: 1fr;
     gap: var(--spacing-lg);
+  }
+
+  @media (min-width: 640px) {
+    .books-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .books-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
   }
 
   .no-results {

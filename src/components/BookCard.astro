@@ -2,9 +2,10 @@
 interface Props {
   title: string;
   href: string;
+  coverUrl?: string;
 }
 
-const { title, href } = Astro.props;
+const { title, href, coverUrl } = Astro.props;
 
 // Helper to convert Google Drive viewer links to direct download links
 const getDownloadUrl = (url: string) => {
@@ -21,25 +22,36 @@ const downloadUrl = getDownloadUrl(href);
 ---
 
 <div class='book-card glass-panel'>
+  {
+    coverUrl ? (
+      <div class='cover-image-container'>
+        <img src={coverUrl} alt={`Cover of ${title}`} class='book-cover' />
+        <div class='cover-overlay' />
+      </div>
+    ) : null
+  }
+
   <div class='card-content'>
-    <div class='icon-wrapper'>
-      <svg
-        xmlns='http://www.w3.org/2000/svg'
-        width='48'
-        height='48'
-        viewBox='0 0 24 24'
-        fill='none'
-        stroke='currentColor'
-        stroke-width='1.5'
-        stroke-linecap='round'
-        stroke-linejoin='round'
-        class='book-icon'
-      >
-        <path d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20'></path>
-        <path d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'
-        ></path>
-      </svg>
-    </div>
+    {
+      !coverUrl && (
+        <div class='icon-wrapper'>
+          <svg
+            xmlns='http://www.w3.org/2000/svg'
+            width='48'
+            height='48'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            stroke-width='1.5'
+            stroke-linecap='round'
+            stroke-linejoin='round'
+            class='book-icon'>
+            <path d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20' />
+            <path d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' />
+          </svg>
+        </div>
+      )
+    }
     <h2 class='book-title'>{title}</h2>
     <div class='card-actions'>
       <a
@@ -65,34 +77,89 @@ const downloadUrl = getDownloadUrl(href);
         >
         View
       </a>
-      <a href={downloadUrl} download class='action-btn download-btn'>
-        <svg
-          xmlns='http://www.w3.org/2000/svg'
-          width='18'
-          height='18'
-          viewBox='0 0 24 24'
-          fill='none'
-          stroke='currentColor'
-          stroke-width='2'
-          stroke-linecap='round'
-          stroke-linejoin='round'
-          ><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'></path><polyline
-            points='7 10 12 15 17 10'></polyline><line
-            x1='12'
-            y1='15'
-            x2='12'
-            y2='3'></line></svg
-        >
-        Download
+      <a
+        href={downloadUrl}
+        download
+        class='action-btn download-btn js-download-btn'
+      >
+        <span class='btn-icon'>
+          <svg
+            xmlns='http://www.w3.org/2000/svg'
+            width='18'
+            height='18'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            stroke-width='2'
+            stroke-linecap='round'
+            stroke-linejoin='round'
+            ><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'
+            ></path><polyline points='7 10 12 15 17 10'></polyline><line
+              x1='12'
+              y1='15'
+              x2='12'
+              y2='3'></line></svg
+          >
+        </span>
+        <span class='btn-text'>Download</span>
+        <span class='btn-loader hidden'>
+          <svg
+            xmlns='http://www.w3.org/2000/svg'
+            width='18'
+            height='18'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            stroke-width='2'
+            stroke-linecap='round'
+            stroke-linejoin='round'
+            class='animate-spin'
+            ><path d='M21 12a9 9 0 1 1-6.219-8.56'></path></svg
+          >
+        </span>
       </a>
     </div>
   </div>
 </div>
 
+<script>
+  const downloadBtns = document.querySelectorAll('.js-download-btn');
+
+  downloadBtns.forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const button = e.currentTarget as HTMLElement;
+      const textSpan = button.querySelector('.btn-text');
+      const iconSpan = button.querySelector('.btn-icon');
+      const loaderSpan = button.querySelector('.btn-loader');
+
+      if (textSpan && iconSpan && loaderSpan) {
+        // Prevent double clicks if already loading
+        if (button.classList.contains('loading')) return;
+
+        // Show loading state
+        const originalText = textSpan.textContent;
+        textSpan.textContent = 'Starting...';
+        iconSpan.classList.add('hidden');
+        loaderSpan.classList.remove('hidden');
+        button.classList.add('loading');
+
+        // Revert after 4 seconds - just acknowledging the request
+        // We don't claim "Downloaded" because we can't verify completion for direct links
+        setTimeout(() => {
+          textSpan.textContent = originalText;
+          iconSpan.classList.remove('hidden');
+          loaderSpan.classList.add('hidden');
+          button.classList.remove('loading');
+        }, 4000);
+      }
+    });
+  });
+</script>
+
 <style>
   .book-card {
-    display: block;
-    padding: var(--spacing-lg);
+    display: flex;
+    flex-direction: column;
     transition:
       transform 0.3s ease,
       box-shadow 0.3s ease,
@@ -109,15 +176,28 @@ const downloadUrl = getDownloadUrl(href);
     border-color: rgba(255, 137, 6, 0.3);
   }
 
-  .card-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: var(--spacing-md);
-    height: 100%;
+  .cover-image-container {
+    width: 100%;
+    height: 250px;
+    margin-bottom: var(--spacing-md);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    background: rgba(0, 0, 0, 0.2);
   }
 
+  .book-cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+
+  .book-card:hover .book-cover {
+    transform: scale(1.05);
+  }
+
+  /* Fallback style if no cover */
   .icon-wrapper {
     width: 80px;
     height: 80px;
@@ -127,11 +207,22 @@ const downloadUrl = getDownloadUrl(href);
     align-items: center;
     justify-content: center;
     margin-bottom: var(--spacing-sm);
+    margin-left: auto;
+    margin-right: auto;
     border: 1px solid rgba(255, 255, 255, 0.05);
   }
 
   .book-icon {
     color: var(--color-accent);
+  }
+
+  .card-content {
+    flex: 1;
+    display: flex;
+    padding: var(--spacing-md);
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
 
   .book-title {
@@ -160,6 +251,8 @@ const downloadUrl = getDownloadUrl(href);
     font-weight: 600;
     text-decoration: none;
     transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
   }
 
   .view-btn {
@@ -183,5 +276,28 @@ const downloadUrl = getDownloadUrl(href);
     background: rgba(255, 137, 6, 0.2);
     border-color: rgba(255, 137, 6, 0.4);
     box-shadow: 0 0 15px rgba(255, 137, 6, 0.1);
+  }
+
+  .download-btn.loading {
+    background: rgba(255, 137, 6, 0.15);
+    cursor: wait;
+    pointer-events: none;
+  }
+
+  .hidden {
+    display: none;
+  }
+
+  .animate-spin {
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
   }
 </style>

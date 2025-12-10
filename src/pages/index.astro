@@ -4,14 +4,7 @@ import SearchableGrid from '../components/SearchableGrid.astro';
 import { books } from '../data/books';
 ---
 
-<Layout title='DnD Grimoire | Library'>
-  <div class='hero-section'>
-    <h2 class='hero-title'>The <span class='text-gradient'>Archives</span></h2>
-    <p class='hero-subtitle'>
-      Explore a vast collection of knowledge, rules, and adventures.
-    </p>
-  </div>
-
+<Layout title='Libros DnD'>
   <SearchableGrid books={books} />
 </Layout>
 
